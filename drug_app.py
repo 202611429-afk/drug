@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 import os
 import numpy as np
 import time
-import platform
 import matplotlib.font_manager as fm
+import urllib.request
 
 # --- 1. 페이지 초기 설정 ---
 st.set_page_config(
@@ -16,7 +16,34 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# --- 2. 모던 테마 디자인 (CSS) ---
+# --- 2. 🔍 코드만으로 한글 깨짐 방지 (서버 자동 다운로드 방식) ---
+@st.cache_resource
+def init_korean_font():
+    # 1. 다운로드할 나눔고딕 폰트의 웹 주소와 저장할 파일명 설정
+    font_url = "https://github.com/google/fonts/raw/main/ofl/nanumgothic/NanumGothic-Regular.ttf"
+    font_filename = "NanumGothic.ttf"
+    
+    # 2. 서버 내에 폰트 파일이 없으면 코드가 직접 다운로드 실행
+    if not os.path.exists(font_filename):
+        try:
+            urllib.request.urlretrieve(font_url, font_filename)
+        except Exception as e:
+            pass
+            
+    # 3. 다운로드한 폰트 파일을 Matplotlib에 강제로 등록 및 우선순위 지정
+    if os.path.exists(font_filename):
+        fm.fontManager.addfont(font_filename)
+        prop = fm.FontProperties(fname=font_filename)
+        plt.rcParams['font.family'] = prop.get_name()
+    else:
+        plt.rcParams['font.family'] = 'sans-serif'
+        
+    plt.rcParams['axes.unicode_minus'] = False
+
+# 폰트 초기화 실행
+init_korean_font()
+
+# --- 3. 모던 테마 디자인 (CSS) ---
 st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
@@ -49,6 +76,7 @@ st.markdown("""
         border: 1px solid rgba(255, 255, 255, 0.05);
         box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
+    
     /* 카드 스타일 */
     .metric-card {
         background-color: #FFFFFF;
@@ -82,7 +110,7 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-# --- 3. 로직 및 데이터 로드 ---
+# --- 4. 로직 및 데이터 로드 ---
 @st.cache_resource
 def load_assets():
     current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -118,11 +146,11 @@ cluster_info = {
     3: {"label": "표준 후보", "color": "#5D6D7E", "desc": "표준적인 물성을 가진 화합물입니다. 추가 스크리닝이 필요합니다."}
 }
 
-# --- 4. 세션 상태 관리 (입장 전/후) ---
+# --- 5. 세션 상태 관리 (입장 전/후) ---
 if 'started' not in st.session_state:
     st.session_state.started = False
 
-# --- 5. [입장 전 페이지] ---
+# --- 6. [입장 전 페이지] ---
 if not st.session_state.started:
     st.markdown("""
         <div class="landing-hero">
@@ -138,7 +166,7 @@ if not st.session_state.started:
             st.session_state.started = True
             st.rerun()
 
-# --- 6. [메인 분석 페이지] ---
+# --- 7. [메인 분석 페이지] ---
 else:
     # 사이드바
     with st.sidebar:
@@ -190,38 +218,7 @@ else:
                 """, unsafe_allow_html=True)
             
             with col_res2:
-                # --- [수정] 자체 엔진 내부 및 시스템 폰트 강제 연결 로직 ---
-                plt.rcParams['axes.unicode_minus'] = False
-                
-                if platform.system() == 'Windows':
-                    plt.rc('font', family='Malgun Gothic')
-                elif platform.system() == 'Darwin':
-                    plt.rc('font', family='AppleGothic')
-                else:
-                    # Linux / Streamlit Cloud 서버 환경 타겟팅
-                    linux_font_paths = [
-                        '/usr/share/fonts/truetype/nanum/NanumGothic.ttf',
-                        '/usr/share/fonts/nanum/NanumGothic.ttf',
-                        '/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf'
-                    ]
-                    font_fixed = False
-                    for path in linux_font_paths:
-                        if os.path.exists(path):
-                            fm.fontManager.addfont(path)
-                            font_name = fm.FontProperties(fname=path).get_name()
-                            plt.rc('font', family=font_name)
-                            font_fixed = True
-                            break
-                    
-                    if not font_fixed:
-                        # 이미 로드된 폰트 리스트에서 나눔 찾기 시도
-                        available_fonts = [f.name for f in fm.fontManager.ttflist]
-                        if 'NanumGothic' in available_fonts:
-                            plt.rc('font', family='NanumGothic')
-                        elif 'NanumBarunGothic' in available_fonts:
-                            plt.rc('font', family='NanumBarunGothic')
-                
-                # --- 그래프 생성 및 시각화 ---
+                # 상단에서 글로벌 폰트 설정을 마쳤으므로 복잡한 분기문 없이 바로 그래프를 그립니다.
                 fig, ax = plt.subplots(figsize=(8, 6))
                 ax.scatter(df['분자량'], df['지용성_LogP'], c=df['cluster'], alpha=0.5)
                 ax.scatter(mw, logp, c='black', s=300, marker='X')
