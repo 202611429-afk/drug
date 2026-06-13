@@ -6,6 +6,7 @@ import os
 import numpy as np
 import time
 import platform
+import matplotlib.font_manager as fm
 
 # --- 1. 페이지 초기 설정 ---
 st.set_page_config(
@@ -35,7 +36,7 @@ st.markdown("""
             
         background-color: #1B2631;
             
-        /* [수정] 점 패턴을 위로, 그라데이션 배경을 아래로 순서 변경 */
+        /* 점 패턴을 위로, 그라데이션 배경을 아래로 순서 변경 */
         background-image: 
             radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
             radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
@@ -109,7 +110,7 @@ def load_assets():
 
 model, scaler, df = load_assets()
 
-# 군집 정의 (영어 제거)
+# 군집 정의
 cluster_info = {
     0: {"label": "표준 후보", "color": "#5D6D7E", "desc": "표준적인 물성을 가진 화합물입니다. 추가 스크리닝이 필요합니다."},
     1: {"label": "우수 후보", "color": "#008080", "desc": "우수한 약동학적 특성이 기대되는 최우선 개발 대상입니다."},
@@ -143,7 +144,6 @@ else:
     with st.sidebar:
         st.markdown("### 변수 제어")
         
-        # 다시 슬라이더로 변경!
         mw = st.slider("분자량", 0.0, 1000.0, 410.0)
         logp = st.slider("지용성 (LogP)", -5.0, 15.0, 2.0)
         psa = st.slider("극성 표면적", 0.0, 500.0, 50.0)
@@ -190,16 +190,40 @@ else:
                 """, unsafe_allow_html=True)
             
             with col_res2:
-                # 한글 폰트 설정
-                if platform.system() == 'Windows': plt.rc('font', family='Malgun Gothic')
-                elif platform.system() == 'Darwin': plt.rc('font', family='AppleGothic')
-                else: plt.rc('font', family='NanumGothic')
+                # --- [수정] 자체 엔진 내부 및 시스템 폰트 강제 연결 로직 ---
                 plt.rcParams['axes.unicode_minus'] = False
                 
-                # --- 원본 그래프 코드 완벽 복구 ---
+                if platform.system() == 'Windows':
+                    plt.rc('font', family='Malgun Gothic')
+                elif platform.system() == 'Darwin':
+                    plt.rc('font', family='AppleGothic')
+                else:
+                    # Linux / Streamlit Cloud 서버 환경 타겟팅
+                    linux_font_paths = [
+                        '/usr/share/fonts/truetype/nanum/NanumGothic.ttf',
+                        '/usr/share/fonts/nanum/NanumGothic.ttf',
+                        '/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf'
+                    ]
+                    font_fixed = False
+                    for path in linux_font_paths:
+                        if os.path.exists(path):
+                            fm.fontManager.addfont(path)
+                            font_name = fm.FontProperties(fname=path).get_name()
+                            plt.rc('font', family=font_name)
+                            font_fixed = True
+                            break
+                    
+                    if not font_fixed:
+                        # 이미 로드된 폰트 리스트에서 나눔 찾기 시도
+                        available_fonts = [f.name for f in fm.fontManager.ttflist]
+                        if 'NanumGothic' in available_fonts:
+                            plt.rc('font', family='NanumGothic')
+                        elif 'NanumBarunGothic' in available_fonts:
+                            plt.rc('font', family='NanumBarunGothic')
+                
+                # --- 그래프 생성 및 시각화 ---
                 fig, ax = plt.subplots(figsize=(8, 6))
                 ax.scatter(df['분자량'], df['지용성_LogP'], c=df['cluster'], alpha=0.5)
-                # 새 화학물 표시
                 ax.scatter(mw, logp, c='black', s=300, marker='X')
                 ax.set_xlabel('분자량')
                 ax.set_ylabel('지용성_LogP')
