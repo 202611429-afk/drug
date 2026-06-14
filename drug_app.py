@@ -10,7 +10,7 @@ import urllib.request
 
 # --- 1. 페이지 초기 설정 ---
 st.set_page_config(
-    page_title="신약 개발 가치 판단 시스템",
+    page_title="화합물 독성 판단 시스템",
     page_icon="💉",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -142,7 +142,7 @@ model, scaler, df = load_assets()
 cluster_info = {
     0: {"label": "표준 후보", "color": "#5D6D7E", "desc": "표준적인 물성을 가진 화합물입니다. 추가 스크리닝이 필요합니다."},
     1: {"label": "우수 후보", "color": "#008080", "desc": "우수한 약동학적 특성이 기대되는 최우선 개발 대상입니다."},
-    2: {"label": "위험 후보", "color": "#CB4335", "desc": "물성이 불안정하거나 독성 위험이 있어 개발 시 주의가 필요합니다."},
+    2: {"label": "위험 후보", "color": "#CB4335", "desc": "물성이 불안정하고 독성 위험이 있어 개발 시 주의가 필요합니다."},
     3: {"label": "표준 후보", "color": "#5D6D7E", "desc": "표준적인 물성을 가진 화합물입니다. 추가 스크리닝이 필요합니다."}
 }
 
@@ -154,9 +154,9 @@ if 'started' not in st.session_state:
 if not st.session_state.started:
     st.markdown("""
         <div class="landing-hero">
-            <h1 style='font-size: 3rem; margin-bottom: 10px;'>신약 개발 가치 판단 시스템</h1>
+            <h1 style='font-size: 3rem; margin-bottom: 10px;'>화합물 독성 판단 시스템</h1>
             <p style='font-size: 1.2rem; opacity: 0.8;'>분자 구조 분석 및 후보 화합물 평가</p>
-            <p style='font-size: 0.9rem; margin-top: 20px;'>본 시스템은 머신러닝 알고리즘을 통해 화합물의 물리화학적 특성을 분석하고<br>군집화를 통해 최적의 신약 후보 물질을 선별합니다.</p>
+            <p style='font-size: 0.9rem; margin-top: 20px;'>본 시스템은 머신러닝 알고리즘을 통해 화합물의 물리화학적 특성을 분석하고<br>군집화를 통해 최적의 약물 개발 후보 물질을 선별합니다.</p>
         </div>
     """, unsafe_allow_html=True)
     
